@@ -4,7 +4,7 @@ import { db } from '$lib/server/db';
 import { friendships, users } from '$lib/server/db/schema';
 import { eq, and, or } from 'drizzle-orm';
 import { emitToUser } from '$lib/server/socket/emitters';
-import { isPixieUser } from '$lib/server/db/pixie';
+import { isPixieUser, sendPixieMessage } from '$lib/server/db/pixie';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
 	if (!locals.user) {
@@ -68,6 +68,8 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 					.where(eq(friendships.id, existing.id));
 				emitToUser(friendId, 'friend:accepted', { fromUserId: userId, fromUsername: locals.user.username });
 				emitToUser(userId, 'friend:accepted', { fromUserId: friendId, fromUsername: '' });
+				sendPixieMessage(friendId, `${locals.user.username} accepted your friend request. You are now friends!`);
+				sendPixieMessage(userId, `You are now friends with ${locals.user.username}!`);
 				return json({ message: 'Friend request accepted', status: 'accepted' });
 			}
 			return json({ error: 'Friend Request already sent' }, { status: 409 });
@@ -86,6 +88,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			.set({ status: 'pending', user_id: userId, friend_id: friendId, created_at: new Date() })
 			.where(eq(friendships.id, existing.id));
 		emitToUser(friendId, 'friend:request', { fromUserId: userId, fromUsername: locals.user.username });
+		sendPixieMessage(friendId, `${locals.user.username} sent you a friend request.`);
 		return json({ message: 'Friend request sent', status: 'pending' });
 	}
 
@@ -97,5 +100,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	});
 
 	emitToUser(friendId, 'friend:request', { fromUserId: userId, fromUsername: locals.user.username });
+	sendPixieMessage(friendId, `${locals.user.username} sent you a friend request.`);
 	return json({ message: 'Friend request sent', status: 'pending' });
 };

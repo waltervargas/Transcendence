@@ -3,6 +3,7 @@ import { db } from '$lib/server/db';
 import { messages } from '$lib/server/db/schema';
 import { getIO, userSockets } from '../index';
 import { getFriendIds } from '$lib/server/db/helpers_queries';
+import { sendPixieMessage } from '$lib/server/db/pixie';
 import {
 	createRoom,
 	getRoom,
@@ -113,6 +114,7 @@ export function registerGameHandlers(socket: Socket) {
 					io.to(sid).emit('game:invite-expired', { inviteId });
 				}
 			}
+			sendPixieMessage(userId, `Your game invite to a friend has expired.`);
 		}, 30000);
 
 		const resolvedSettings = settings ?? { speedPreset: 'normal', winScore: 5 };
@@ -148,6 +150,8 @@ export function registerGameHandlers(socket: Socket) {
 			type: 'system',
 			content: `🎮 Game invite sent (${speed}, first to ${resolvedSettings.winScore})`,
 		});
+
+		sendPixieMessage(friendId, `${username} has challenged you to a game of Pong!`);
 	});
 
 	// Accept an invite
@@ -252,6 +256,8 @@ export function registerGameHandlers(socket: Socket) {
 				io.to(sid).emit('game:invite-declined', { fromUsername: username });
 			}
 		}
+
+		sendPixieMessage(invite.fromUserId, `${username} declined your game invite.`);
 	});
 
 	// Cancel an invite (challenger changed their mind from waiting room)

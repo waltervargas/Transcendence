@@ -4,6 +4,7 @@ import { db } from '$lib/server/db';
 import { friendships } from '$lib/server/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { emitToUser } from '$lib/server/socket/emitters';
+import { sendPixieMessage } from '$lib/server/db/pixie';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
 	if (!locals.user) {
@@ -48,5 +49,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 
 	// Notify the person who sent the request
 	emitToUser(friendId, 'friend:accepted', { fromUserId: userId, fromUsername: locals.user.username });
+	sendPixieMessage(friendId, `${locals.user.username} accepted your friend request. You are now friends!`);
 	return json({ message: 'Friend request accepted' });
 };

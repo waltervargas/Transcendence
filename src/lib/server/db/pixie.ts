@@ -8,22 +8,48 @@ const PIXIE_USERNAME = 'pixie';
 let cachedPixieId: number | null = null;
 
 /**
- * Get the Pixie system user's ID. Caches the result after first query.
+ * Ensure the Pixie system user exists, creating it if needed.
+ * Returns Pixie's user ID. Caches the result after first call.
  */
 export async function getPixieUserId(): Promise<number> {
 	if (cachedPixieId !== null) return cachedPixieId;
 
-	const [pixie] = await db
+	// Try to find existing Pixie user
+	const [existing] = await db
 		.select({ id: users.id })
 		.from(users)
 		.where(eq(users.username, PIXIE_USERNAME))
 		.limit(1);
 
-	if (!pixie) {
-		throw new Error('Pixie system user not found. Run seed-pixie.sql first.');
+	if (existing) {
+		cachedPixieId = existing.id;
+		return cachedPixieId;
 	}
 
-	cachedPixieId = pixie.id;
+	// Auto-create Pixie if not found (handles dev environments without seed)
+	const [created] = await db.insert(users).values({
+		username: PIXIE_USERNAME,
+		name: 'Pixie',
+		email: 'pixie@system.local',
+		password_hash: '$argon2id$v=19$m=65536,t=3,p=4$SYSTEM_BOT_NO_LOGIN$0000000000000000000000000000000000000000000',
+		avatar_url: '/avatars/pixie.svg',
+		is_online: true,
+		is_system: true,
+	}).onConflictDoNothing().returning({ id: users.id });
+
+	if (created) {
+		cachedPixieId = created.id;
+		return cachedPixieId;
+	}
+
+	// Race condition: another request created Pixie between our SELECT and INSERT
+	const [raced] = await db
+		.select({ id: users.id })
+		.from(users)
+		.where(eq(users.username, PIXIE_USERNAME))
+		.limit(1);
+
+	cachedPixieId = raced.id;
 	return cachedPixieId;
 }
 

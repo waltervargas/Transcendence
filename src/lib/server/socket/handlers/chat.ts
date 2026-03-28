@@ -4,7 +4,6 @@ import { db } from '$lib/server/db';
 import { messages } from '$lib/server/db/schema';
 import { eq, and, or, desc } from 'drizzle-orm';
 import { getFriendIds, isBlocked } from '$lib/server/db/helpers_queries';
-import { isPixieUser } from '$lib/server/db/pixie';
 
 export function registerChatHandlers(socket: Socket) {
 	const userId: number = socket.data.userId;
@@ -22,12 +21,6 @@ export function registerChatHandlers(socket: Socket) {
 		if (!content || content.trim().length === 0) return;
 		if (content.length > 500) return;  // max message length
 		if (recipientId === userId) return;
-
-		// Cannot send messages to system bot
-		if (await isPixieUser(recipientId)) {
-			socket.emit('chat:error', { message: 'Pixie is a system bot and cannot receive messages' });
-			return;
-		}
 
 		// Block check — always check, even for in-game chat
 		const blocked = await isBlocked(userId, recipientId);

@@ -10,6 +10,7 @@ import { db } from '$lib/server/db';
 import { users } from '$lib/server/db/schema';
 // import { eq } from 'drizzle-orm';
 import type { FormErrors } from '$lib/types/form';
+import { befriendPixie, sendPixieMessage } from '$lib/server/db/pixie';
 
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -73,6 +74,14 @@ export const actions: Actions = {
 				.returning({ id: users.id });
 
 			await createAndSetSession(newUser.id, cookies);
+
+			// Befriend Pixie and send welcome message (non-blocking)
+			befriendPixie(newUser.id)
+				.then(() => sendPixieMessage(
+					newUser.id,
+					`Welcome to Transcendence, ${username}! I'm Pixie, your game assistant. I'll keep you updated with notifications here.`
+				))
+				.catch((err) => authLogger.error({ err }, 'Failed to setup Pixie for new user'));
 		} catch (err) {
 			authLogger.error({ err }, 'Registration error');
 

@@ -23,7 +23,7 @@
 	// or fetch it on demand
 	let friends = $state<Array<{
 		id: number; username: string; name: string | null;
-		avatar_url: string | null; is_online: boolean;
+		avatar_url: string | null; is_online: boolean; is_system: boolean | null;
 	}>>([]);
 
 	let inputText = $state('');
@@ -170,7 +170,12 @@
 							status={friend.is_online ? 'online' : 'offline'}
 						/>
 						<div class="friend-info">
-							<span class="friend-name">{friend.name || friend.username}</span>
+							<span class="friend-name">
+								{friend.name || friend.username}
+								{#if friend.is_system}
+									<span class="bot-badge-sm">BOT</span>
+								{/if}
+							</span>
 							{#if isTyping(friend.id)}
 								<span class="typing-indicator">typing...</span>
 							{:else}
@@ -199,19 +204,26 @@
 
 					<!-- Thread header with profile + invite buttons -->
 					<div class="thread-header">
-						<span class="thread-name">{activeFriend?.name || activeFriend?.username}</span>
-						<div class="thread-actions">
-							<button
-								class="action-btn"
-								onclick={() => inviteToPlay(friendId)}
-								title="Invite to play"
-							>🎮</button>
-							<button
-								class="action-btn"
-								onclick={() => viewProfile(friendId)}
-								title="View profile"
-							>👤</button>
-						</div>
+						<span class="thread-name">
+							{activeFriend?.name || activeFriend?.username}
+							{#if activeFriend?.is_system}
+								<span class="bot-badge">BOT</span>
+							{/if}
+						</span>
+						{#if !activeFriend?.is_system}
+							<div class="thread-actions">
+								<button
+									class="action-btn"
+									onclick={() => inviteToPlay(friendId)}
+									title="Invite to play"
+								>🎮</button>
+								<button
+									class="action-btn"
+									onclick={() => viewProfile(friendId)}
+									title="View profile"
+								>👤</button>
+							</div>
+						{/if}
 					</div>
 
 					<!-- Messages -->
@@ -248,21 +260,27 @@
 						{/if}
 					</div>
 
-					<!-- Input -->
-					<div class="chat-input-bar">
-						<input
-							type="text"
-							bind:value={inputText}
-							onkeydown={handleKeydown}
-							placeholder="Type a message..."
-							maxlength="500"
-						/>
-						<button
-							class="send-btn"
-							onclick={handleSend}
-							disabled={!inputText.trim()}
-						>Send</button>
-					</div>
+					<!-- Input (hidden for system bot conversations) -->
+					{#if !activeFriend?.is_system}
+						<div class="chat-input-bar">
+							<input
+								type="text"
+								bind:value={inputText}
+								onkeydown={handleKeydown}
+								placeholder="Type a message..."
+								maxlength="500"
+							/>
+							<button
+								class="send-btn"
+								onclick={handleSend}
+								disabled={!inputText.trim()}
+							>Send</button>
+						</div>
+					{:else}
+						<div class="system-chat-notice">
+							Pixie sends system notifications only
+						</div>
+					{/if}
 				{:else}
 					<div class="no-conversation">
 						<p>Select a friend to start chatting</p>
@@ -597,6 +615,42 @@
 	.send-btn:disabled {
 		opacity: 0.4;
 		cursor: default;
+	}
+
+	/* ── Bot badge ── */
+	.bot-badge {
+		display: inline-block;
+		background: rgba(124, 58, 237, 0.25);
+		color: #a78bfa;
+		font-size: 0.55rem;
+		padding: 0.1rem 0.35rem;
+		border-radius: 0.25rem;
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		margin-left: 0.4rem;
+		vertical-align: middle;
+		border: 1px solid rgba(124, 58, 237, 0.3);
+	}
+
+	.bot-badge-sm {
+		display: inline-block;
+		background: rgba(124, 58, 237, 0.2);
+		color: #a78bfa;
+		font-size: 0.5rem;
+		padding: 0.05rem 0.25rem;
+		border-radius: 0.2rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		margin-left: 0.25rem;
+		vertical-align: middle;
+	}
+
+	.system-chat-notice {
+		text-align: center;
+		color: #6b7280;
+		font-size: 0.75rem;
+		padding: 0.75rem 1rem;
+		border-top: 1px solid rgba(255, 255, 255, 0.08);
 	}
 
 	/* ── Mobile ── */

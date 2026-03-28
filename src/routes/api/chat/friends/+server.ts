@@ -7,5 +7,11 @@ export const GET: RequestHandler = async ({ locals }) => {
 	if (!user) return json({ error: 'Unauthorized' }, { status: 401 });
 
 	const friends = await getFriendProfiles(Number(user.id));
+	// Sort system users (Pixie) first
+	friends.sort((a, b) => {
+		if (a.is_system && !b.is_system) return -1;
+		if (!a.is_system && b.is_system) return 1;
+		return 0;
+	});
 	return json({ friends });
 };

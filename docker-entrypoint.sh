@@ -24,6 +24,16 @@ if [ -n "$DATABASE_URL" ]; then
   echo "Running database migrations..."
   npx drizzle-kit migrate
 
+  echo "Seeding Pixie system bot..."
+  node --input-type=module -e "
+    import postgres from 'postgres';
+    import { readFileSync } from 'fs';
+    const sql = postgres(process.env.DATABASE_URL);
+    await sql.unsafe(readFileSync('/app/drizzle/seed-pixie.sql', 'utf-8'));
+    await sql.end();
+    console.log('Pixie system bot seeded.');
+  "
+
   echo "Seeding achievement definitions..."
   node --input-type=module -e "
     import postgres from 'postgres';

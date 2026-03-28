@@ -15,6 +15,7 @@ export const users = pgTable('users', {
 	losses: integer('losses').default(0),
 	created_at: timestamp('created_at').notNull().defaultNow(),
 	updated_at: timestamp('updated_at').notNull().defaultNow(),
+	is_system: boolean('is_system').default(false),
 	is_deleted: boolean('is_deleted').default(false),
 	deleted_at: timestamp('deleted_at'),
 	terms_accepted_at: timestamp('terms_accepted_at'),
